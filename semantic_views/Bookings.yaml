@@ -1,0 +1,103 @@
+version: 0.2.0.dev0
+name: Bookings
+
+description: >
+  SaaS bookings analytics for financial performance reporting.
+  Monthly Bookings represent additive monthly booking flows.
+  YTD Bookings represent cumulative fiscal year bookings
+  as of the selected reporting month.
+  These two record types must never be aggregated together.
+  Bookings must not be confused with ARR.
+
+datasets:
+
+  - name: FACT_BOOKING
+    source: gold.fact_booking
+    description: >
+      Booking records by reporting month, account, opportunity,
+      product, and bucket.
+      RECORD_TYPE = MonthlyBooking represents monthly flows.
+      RECORD_TYPE = Booking represents cumulative fiscal YTD
+      snapshots.
+      Never aggregate TOTAL_PRICE without selecting the
+      appropriate record type.
+
+  - name: DIM_MONTH
+    source: gold.dim_month
+    description: >
+      Shared monthly calendar dimension.
+      Use MON_LASTDAY for reporting and time filtering.
+      Fiscal years run from July through June.
+      FISCALYEAR identifies the fiscal year.
+      FISCALYEAR_MON identifies the fiscal month ordinal,
+      with July = 1 and June = 12.
+
+  - name: DIM_ACCOUNT
+    source: gold.dim_account
+    description: >
+      Conformed Salesforce account dimension.
+      ACCOUNT_ID is the account relationship key.
+      NAME identifies the individual account.
+      CUSTOMER_NAME identifies the conformed customer.
+      DISTRICT_NAME identifies the conformed school district.
+      STATE_NAME and STATE_CODE define account-based
+      financial geography.
+      COUNTRY identifies the account country.
+
+relationships:
+
+  - name: booking_to_month
+    from: FACT_BOOKING
+    to: DIM_MONTH
+    from_columns:
+      - MON_LASTDAY
+    to_columns:
+      - MON_LASTDAY
+
+  - name: booking_to_account
+    from: FACT_BOOKING
+    to: DIM_ACCOUNT
+    from_columns:
+      - ACCOUNT_ID
+    to_columns:
+      - ACCOUNT_ID
+
+metrics:
+
+  - name: Monthly Bookings
+    description: >
+      Monthly booking flows in US dollars.
+      Includes only records where RECORD_TYPE = MonthlyBooking.
+      This metric is additive across reporting months, accounts,
+      customers, and geographic regions.
+      Use this metric for monthly trends, quarterly totals,
+      fiscal year totals, and geographic comparisons.
+    expression:
+      dialects:
+        - dialect: DAX
+          expression: |
+            CALCULATE(
+                SUM(FACT_BOOKING[TOTAL_PRICE]),
+                FACT_BOOKING[RECORD_TYPE] = "MonthlyBooking"
+            )
+
+  - name: YTD Bookings
+    description: >
+      Cumulative fiscal year-to-date bookings in US dollars
+      as of the latest selected reporting month.
+      Includes only records where RECORD_TYPE = Booking.
+      This is a semi-additive metric across time.
+      Never sum consecutive YTD snapshots.
+      Use when cumulative fiscal year bookings as of a
+      reporting month are explicitly requested.
+    expression:
+      dialects:
+        - dialect: DAX
+          expression: |
+            VAR LastMonth = MAX(DIM_MONTH[MON_LASTDAY])
+            RETURN
+                CALCULATE(
+                    SUM(FACT_BOOKING[TOTAL_PRICE]),
+                    FACT_BOOKING[RECORD_TYPE] = "Booking",
+                    DIM_MONTH[MON_LASTDAY] = LastMonth
+                )

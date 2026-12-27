@@ -1,0 +1,127 @@
+version: 0.2.0.dev0
+name: ARR
+description: Annual Recurring Revenue analytics for SaaS financial reporting. ARR
+  is additive across accounts, customers and geographic regions, but semi-additive
+  across time. Use the latest available month within the selected reporting period.
+  Never sum monthly ARR snapshots or different ARR scenarios together.
+datasets:
+- name: FACT_ARR
+  source: semantic_poc.mlv_fact_arr
+  description: Validated monthly ARR snapshots by account, ARR scenario, reporting
+    month and bucket. ARR_AMOUNT is the monetary value of ARR. ARR_TYPE distinguishes
+    alternative ARR scenarios.
+- name: DIM_MONTH
+  source: gold.dim_month
+  description: Shared monthly calendar dimension. Use MON_LASTDAY for reporting and
+    time filtering. Fiscal years run from July through June. FISCALYEAR_MON identifies
+    the fiscal month ordinal, with July = 1 and June = 12.
+- name: DIM_ACCOUNT
+  source: gold.dim_account
+  description: Conformed account dimension containing account, customer, district,
+    state and country attributes. Use ACCOUNT_ID as the relationship key.
+relationships:
+- name: arr_to_month
+  from: FACT_ARR
+  to: DIM_MONTH
+  from_columns:
+  - MON_LASTDAY
+  to_columns:
+  - MON_LASTDAY
+- name: arr_to_account
+  from: FACT_ARR
+  to: DIM_ACCOUNT
+  from_columns:
+  - ACCOUNT_ID
+  to_columns:
+  - ACCOUNT_ID
+metrics:
+- name: Preliminary ARR
+  description: Preliminary Annual Recurring Revenue in US dollars. Represents the
+    provisional ARR scenario calculated according to the underlying business rules.
+    Semi-additive across time. Returns ARR for the latest available reporting month
+    within the selected period. Never sum monthly snapshots. Uses a consistent reporting
+    month across customer and geographic comparisons.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        VAR SnapshotMonth =
+            CALCULATE(
+                MAX(FACT_ARR[MON_LASTDAY]),
+                REMOVEFILTERS(DIM_ACCOUNT),
+                REMOVEFILTERS(FACT_ARR[ACCOUNT_ID]),
+                REMOVEFILTERS(FACT_ARR[ARR_TYPE]),
+                REMOVEFILTERS(FACT_ARR[BUCKET])
+            )
+        RETURN
+            IF(
+                ISBLANK(SnapshotMonth),
+                BLANK(),
+                CALCULATE(
+                    SUM(FACT_ARR[ARR_AMOUNT]),
+                    FACT_ARR[ARR_TYPE] = "Preliminary",
+                    KEEPFILTERS(
+                        DIM_MONTH[MON_LASTDAY] = SnapshotMonth
+                    )
+                )
+            )
+- name: True ARR
+  description: True Annual Recurring Revenue in US dollars. Represents the True ARR
+    scenario for point-in-time financial reporting. Semi-additive across time. Returns
+    ARR for the latest available reporting month within the selected period. Never
+    sum monthly snapshots. Uses a consistent reporting month across customer and geographic
+    comparisons.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        VAR SnapshotMonth =
+            CALCULATE(
+                MAX(FACT_ARR[MON_LASTDAY]),
+                REMOVEFILTERS(DIM_ACCOUNT),
+                REMOVEFILTERS(FACT_ARR[ACCOUNT_ID]),
+                REMOVEFILTERS(FACT_ARR[ARR_TYPE]),
+                REMOVEFILTERS(FACT_ARR[BUCKET])
+            )
+        RETURN
+            IF(
+                ISBLANK(SnapshotMonth),
+                BLANK(),
+                CALCULATE(
+                    SUM(FACT_ARR[ARR_AMOUNT]),
+                    FACT_ARR[ARR_TYPE] = "True",
+                    KEEPFILTERS(
+                        DIM_MONTH[MON_LASTDAY] = SnapshotMonth
+                    )
+                )
+            )
+- name: Backdated ARR
+  description: Backdated Annual Recurring Revenue in US dollars. Represents the historically
+    recalculated ARR scenario for retrospective financial analysis. Semi-additive
+    across time. Returns ARR for the latest available reporting month within the selected
+    period. Never sum monthly snapshots. Uses a consistent reporting month across
+    customer and geographic comparisons.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        VAR SnapshotMonth =
+            CALCULATE(
+                MAX(FACT_ARR[MON_LASTDAY]),
+                REMOVEFILTERS(DIM_ACCOUNT),
+                REMOVEFILTERS(FACT_ARR[ACCOUNT_ID]),
+                REMOVEFILTERS(FACT_ARR[ARR_TYPE]),
+                REMOVEFILTERS(FACT_ARR[BUCKET])
+            )
+        RETURN
+            IF(
+                ISBLANK(SnapshotMonth),
+                BLANK(),
+                CALCULATE(
+                    SUM(FACT_ARR[ARR_AMOUNT]),
+                    FACT_ARR[ARR_TYPE] = "Backdated",
+                    KEEPFILTERS(
+                        DIM_MONTH[MON_LASTDAY] = SnapshotMonth
+                    )
+                )
+            )

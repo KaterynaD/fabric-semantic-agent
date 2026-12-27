@@ -1,0 +1,62 @@
+{
+  "Q01": {
+    "sql": "WITH excluded_opportunities AS (\n    SELECT DISTINCT a.OPPORTUNITY_ID\n    FROM gold.dim_arr_audit a\n    JOIN gold.dim_arr_issue i ON a.ISSUE_ID = i.ISSUE_ID\n    WHERE LOWER(i.ISSUE) LIKE '%negative opp%'\n       OR LOWER(i.ISSUE) LIKE '%replacement opp%'\n), arr AS (\n    SELECT f.MON_LASTDAY, f.ARR_TYPE, f.ACCOUNT_ID, f.ARR_AMOUNT\n    FROM gold.fact_arr f\n    LEFT ANTI JOIN excluded_opportunities e ON f.OPPORTUNITY_ID = e.OPPORTUNITY_ID\n    WHERE f.RECORD_TYPE = 'ARR'\n      AND CURRENT_DATE() BETWEEN f.ARR_ACTIVATION_DATE AND f.ARR_DEACTIVATION_DATE\n)\nSELECT ROUND(SUM(ARR_AMOUNT), 2) AS PRELIMINARY_ARR FROM arr WHERE MON_LASTDAY = DATE '2026-09-30' AND ARR_TYPE = 'Preliminary'",
+    "expected_rows": 1
+  },
+  "Q02": {
+    "sql": "WITH excluded_opportunities AS (\n    SELECT DISTINCT a.OPPORTUNITY_ID\n    FROM gold.dim_arr_audit a\n    JOIN gold.dim_arr_issue i ON a.ISSUE_ID = i.ISSUE_ID\n    WHERE LOWER(i.ISSUE) LIKE '%negative opp%'\n       OR LOWER(i.ISSUE) LIKE '%replacement opp%'\n), arr AS (\n    SELECT f.MON_LASTDAY, f.ARR_TYPE, f.ACCOUNT_ID, f.ARR_AMOUNT\n    FROM gold.fact_arr f\n    LEFT ANTI JOIN excluded_opportunities e ON f.OPPORTUNITY_ID = e.OPPORTUNITY_ID\n    WHERE f.RECORD_TYPE = 'ARR'\n      AND CURRENT_DATE() BETWEEN f.ARR_ACTIVATION_DATE AND f.ARR_DEACTIVATION_DATE\n)\nSELECT\n ROUND(SUM(CASE WHEN ARR_TYPE = 'Preliminary' THEN ARR_AMOUNT END), 2) AS PRELIMINARY_ARR,\n ROUND(SUM(CASE WHEN ARR_TYPE = 'True' THEN ARR_AMOUNT END), 2) AS TRUE_ARR,\n ROUND(SUM(CASE WHEN ARR_TYPE = 'Backdated' THEN ARR_AMOUNT END), 2) AS BACKDATED_ARR\nFROM arr WHERE MON_LASTDAY = DATE '2026-09-30'",
+    "expected_rows": 1
+  },
+  "Q03": {
+    "sql": "WITH excluded_opportunities AS (\n    SELECT DISTINCT a.OPPORTUNITY_ID\n    FROM gold.dim_arr_audit a\n    JOIN gold.dim_arr_issue i ON a.ISSUE_ID = i.ISSUE_ID\n    WHERE LOWER(i.ISSUE) LIKE '%negative opp%'\n       OR LOWER(i.ISSUE) LIKE '%replacement opp%'\n), arr AS (\n    SELECT f.MON_LASTDAY, f.ARR_TYPE, f.ACCOUNT_ID, f.ARR_AMOUNT\n    FROM gold.fact_arr f\n    LEFT ANTI JOIN excluded_opportunities e ON f.OPPORTUNITY_ID = e.OPPORTUNITY_ID\n    WHERE f.RECORD_TYPE = 'ARR'\n      AND CURRENT_DATE() BETWEEN f.ARR_ACTIVATION_DATE AND f.ARR_DEACTIVATION_DATE\n)\nSELECT ROUND(SUM(ARR_AMOUNT), 2) AS PRELIMINARY_ARR FROM arr WHERE MON_LASTDAY = DATE '2026-06-30' AND ARR_TYPE = 'Preliminary'",
+    "expected_rows": 1
+  },
+  "Q04": {
+    "sql": "WITH excluded_opportunities AS (\n    SELECT DISTINCT a.OPPORTUNITY_ID\n    FROM gold.dim_arr_audit a\n    JOIN gold.dim_arr_issue i ON a.ISSUE_ID = i.ISSUE_ID\n    WHERE LOWER(i.ISSUE) LIKE '%negative opp%'\n       OR LOWER(i.ISSUE) LIKE '%replacement opp%'\n), arr AS (\n    SELECT f.MON_LASTDAY, f.ARR_TYPE, f.ACCOUNT_ID, f.ARR_AMOUNT\n    FROM gold.fact_arr f\n    LEFT ANTI JOIN excluded_opportunities e ON f.OPPORTUNITY_ID = e.OPPORTUNITY_ID\n    WHERE f.RECORD_TYPE = 'ARR'\n      AND CURRENT_DATE() BETWEEN f.ARR_ACTIVATION_DATE AND f.ARR_DEACTIVATION_DATE\n)\nSELECT a.STATE_CODE, ROUND(SUM(f.ARR_AMOUNT),2) AS PRELIMINARY_ARR\nFROM arr f JOIN gold.dim_account a ON f.ACCOUNT_ID = a.ACCOUNT_ID\nWHERE f.MON_LASTDAY = DATE '2026-09-30' AND f.ARR_TYPE = 'Preliminary' AND a.STATE_CODE IN ('AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY')\nGROUP BY a.STATE_CODE\nHAVING SUM(f.ARR_AMOUNT) IS NOT NULL\nORDER BY SUM(f.ARR_AMOUNT) DESC, a.STATE_CODE ASC LIMIT 10",
+    "expected_rows": 10
+  },
+  "Q05": {
+    "sql": "WITH excluded_opportunities AS (\n    SELECT DISTINCT a.OPPORTUNITY_ID\n    FROM gold.dim_arr_audit a\n    JOIN gold.dim_arr_issue i ON a.ISSUE_ID = i.ISSUE_ID\n    WHERE LOWER(i.ISSUE) LIKE '%negative opp%'\n       OR LOWER(i.ISSUE) LIKE '%replacement opp%'\n), arr AS (\n    SELECT f.MON_LASTDAY, f.ARR_TYPE, f.ACCOUNT_ID, f.ARR_AMOUNT\n    FROM gold.fact_arr f\n    LEFT ANTI JOIN excluded_opportunities e ON f.OPPORTUNITY_ID = e.OPPORTUNITY_ID\n    WHERE f.RECORD_TYPE = 'ARR'\n      AND CURRENT_DATE() BETWEEN f.ARR_ACTIVATION_DATE AND f.ARR_DEACTIVATION_DATE\n)\nSELECT a.CUSTOMER_NAME, ROUND(SUM(f.ARR_AMOUNT),2) AS PRELIMINARY_ARR\nFROM arr f JOIN gold.dim_account a ON f.ACCOUNT_ID = a.ACCOUNT_ID\nWHERE f.MON_LASTDAY = DATE '2026-09-30' AND f.ARR_TYPE = 'Preliminary' AND a.CUSTOMER_NAME IS NOT NULL AND TRIM(a.CUSTOMER_NAME) <> ''\nGROUP BY a.CUSTOMER_NAME\nHAVING SUM(f.ARR_AMOUNT) IS NOT NULL\nORDER BY SUM(f.ARR_AMOUNT) DESC, a.CUSTOMER_NAME ASC LIMIT 10",
+    "expected_rows": 10
+  },
+  "Q06": {
+    "sql": "SELECT ROUND(SUM(TOTAL_PRICE),2) AS TOTAL_BOOKINGS\nFROM gold.fact_booking\nWHERE RECORD_TYPE = 'MonthlyBooking' AND MON_LASTDAY BETWEEN DATE '2025-07-01' AND DATE '2026-06-30'",
+    "expected_rows": 1
+  },
+  "Q07": {
+    "sql": "SELECT MON_YEAR, ROUND(SUM(TOTAL_PRICE),2) AS MONTHLY_BOOKINGS\nFROM gold.fact_booking\nWHERE RECORD_TYPE = 'MonthlyBooking' AND MON_LASTDAY BETWEEN DATE '2025-07-01' AND DATE '2026-06-30'\nGROUP BY MON_YEAR ORDER BY MON_YEAR ASC",
+    "expected_rows": 12
+  },
+  "Q08": {
+    "sql": "SELECT BUCKET, ROUND(SUM(TOTAL_PRICE),2) AS TOTAL_BOOKINGS\nFROM gold.fact_booking\nWHERE RECORD_TYPE = 'MonthlyBooking' AND MON_LASTDAY BETWEEN DATE '2025-07-01' AND DATE '2026-06-30'\nGROUP BY BUCKET HAVING SUM(TOTAL_PRICE) IS NOT NULL\nORDER BY SUM(TOTAL_PRICE) DESC, BUCKET ASC",
+    "expected_rows": null
+  },
+  "Q09": {
+    "sql": "SELECT a.STATE_CODE, ROUND(SUM(f.TOTAL_PRICE),2) AS TOTAL_BOOKINGS\nFROM gold.fact_booking f JOIN gold.dim_account a ON f.ACCOUNT_ID = a.ACCOUNT_ID\nWHERE f.RECORD_TYPE = 'MonthlyBooking' AND f.MON_LASTDAY BETWEEN DATE '2025-07-01' AND DATE '2026-06-30' AND a.STATE_CODE IN ('AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY')\nGROUP BY a.STATE_CODE HAVING SUM(f.TOTAL_PRICE) IS NOT NULL\nORDER BY SUM(f.TOTAL_PRICE) DESC, a.STATE_CODE ASC LIMIT 10",
+    "expected_rows": 10
+  },
+  "Q10": {
+    "sql": "SELECT a.CUSTOMER_NAME, ROUND(SUM(f.TOTAL_PRICE),2) AS MONTHLY_BOOKINGS\nFROM gold.fact_booking f JOIN gold.dim_account a ON f.ACCOUNT_ID = a.ACCOUNT_ID\nWHERE f.RECORD_TYPE = 'MonthlyBooking' AND f.MON_LASTDAY = DATE '2026-09-30' AND a.CUSTOMER_NAME IS NOT NULL AND TRIM(a.CUSTOMER_NAME) <> ''\nGROUP BY a.CUSTOMER_NAME HAVING SUM(f.TOTAL_PRICE) IS NOT NULL\nORDER BY SUM(f.TOTAL_PRICE) DESC, a.CUSTOMER_NAME ASC LIMIT 10",
+    "expected_rows": 10
+  },
+  "Q11": {
+    "sql": "SELECT MAX(COMPANY_CNT_STUDENTS) AS STUDENTS_SYTD FROM gold.fact_usage_snapshots\nWHERE GRADE_LEVEL = '(All)' AND PRODUCT_CATEGORY = '(All)' AND MON_LASTDAY = DATE '2026-09-30'",
+    "expected_rows": 1
+  },
+  "Q12": {
+    "sql": "SELECT SUM(SCHOOL_STUDENTS_LAUNCHES) AS LAUNCHES_SYTD FROM gold.fact_usage_snapshots\nWHERE GRADE_LEVEL = '(All)' AND PRODUCT_CATEGORY = '(All)' AND MON_LASTDAY = DATE '2026-09-30'",
+    "expected_rows": 1
+  },
+  "Q13": {
+    "sql": "SELECT STATE_PROVINCE_CODE AS STATE_CODE, MAX(STATE_CNT_STUDENTS) AS STUDENTS_SYTD\nFROM gold.fact_usage_snapshots\nWHERE GRADE_LEVEL = '(All)' AND PRODUCT_CATEGORY = '(All)' AND MON_LASTDAY = DATE '2026-09-30' AND COUNTRY = 'United States of America' AND STATE_PROVINCE_CODE IN ('AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY')\nGROUP BY STATE_PROVINCE_CODE HAVING MAX(STATE_CNT_STUDENTS) IS NOT NULL\nORDER BY MAX(STATE_CNT_STUDENTS) DESC, STATE_PROVINCE_CODE ASC LIMIT 10",
+    "expected_rows": 10
+  },
+  "Q14": {
+    "sql": "SELECT f.ORGANIZATION_DISTRICT_ID AS DISTRICT_ID, d.NAME AS DISTRICT_NAME, MAX(f.DISTRICT_CNT_STUDENTS) AS STUDENTS_SYTD\nFROM gold.fact_usage_snapshots f JOIN gold.dim_account d ON f.ORGANIZATION_DISTRICT_ID = d.ACCOUNT_ID\nWHERE f.GRADE_LEVEL = '(All)' AND f.PRODUCT_CATEGORY = '(All)' AND f.MON_LASTDAY = DATE '2026-09-30' AND f.ORGANIZATION_DISTRICT_ID IS NOT NULL AND d.NAME IS NOT NULL AND TRIM(d.NAME) <> ''\nGROUP BY f.ORGANIZATION_DISTRICT_ID, d.NAME HAVING MAX(f.DISTRICT_CNT_STUDENTS) IS NOT NULL\nORDER BY MAX(f.DISTRICT_CNT_STUDENTS) DESC, f.ORGANIZATION_DISTRICT_ID ASC, d.NAME ASC LIMIT 10",
+    "expected_rows": 10
+  },
+  "Q15": {
+    "sql": "SELECT MAX(COMPANY_CNT_STUDENTS) AS STUDENTS_SYTD FROM gold.fact_usage_snapshots\nWHERE GRADE_LEVEL = '(All)' AND PRODUCT_CATEGORY = '(All)' AND MON_LASTDAY = DATE '2026-06-30'",
+    "expected_rows": 1
+  }
+}

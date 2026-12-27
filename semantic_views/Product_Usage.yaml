@@ -1,0 +1,296 @@
+version: 0.2.0.dev0
+name: Product_Usage
+description: SaaS educational product adoption and engagement analytics. Uses precomputed
+  school-year-to-date usage snapshots. The school year begins in July. Distinct student
+  counts are non-additive across time, geographic entities and overlapping product
+  or grade categories. Use the appropriate preaggregated geography level. Never sum
+  stored distinct student counts. Student launch events are additive across nonoverlapping
+  schools and geographic areas, but non-additive across cumulative monthly snapshots
+  and overlapping grade or product categories.
+datasets:
+- name: FACT_PRODUCT_USAGE
+  source: semantic_poc.mlv_fact_product_usage
+  description: Monthly school-year-to-date product usage snapshots containing precomputed
+    distinct student counts at school, district, state, country and company levels.
+    Product and grade categories may overlap. Use the precomputed (All) categories
+    for overall product and grade totals. Student launch events are stored at school
+    grain and can be summed across nonoverlapping schools to district, state, country
+    and company levels.
+- name: DIM_MONTH
+  source: gold.dim_month
+  description: Shared monthly calendar dimension. Use MON_LASTDAY to select a reporting
+    month. School years run from July through June.
+relationships:
+- name: usage_to_month
+  from: FACT_PRODUCT_USAGE
+  to: DIM_MONTH
+  from_columns:
+  - MON_LASTDAY
+  to_columns:
+  - MON_LASTDAY
+metrics:
+- name: Students SYTD
+  description: Distinct active students from July through the selected reporting month.
+    Automatically selects the appropriate preaggregated company, country, state, district
+    or school student count. Requires one reporting month and a single product and
+    grade context, defaulting to (All). Never sum student counts across overlapping
+    groups. Arbitrary multi-geography subsets and owner-level distinct counts are
+    not supported.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        VAR GeographyLevel =
+            SWITCH(
+                TRUE(),
+                ISFILTERED(FACT_PRODUCT_USAGE[SCHOOL_NAME]) ||
+                ISFILTERED(FACT_PRODUCT_USAGE[ORGANIZATION_SCHOOL_ID]),
+                    "School",
+
+                ISFILTERED(FACT_PRODUCT_USAGE[DISTRICT_NAME]) ||
+                ISFILTERED(FACT_PRODUCT_USAGE[ORGANIZATION_DISTRICT_ID]),
+                    "District",
+
+                ISFILTERED(FACT_PRODUCT_USAGE[STATE_CODE]),
+                    "State",
+
+                ISFILTERED(FACT_PRODUCT_USAGE[COUNTRY]),
+                    "Country",
+
+                "Company"
+            )
+
+        VAR SelectedGrade =
+            IF(
+                ISFILTERED(FACT_PRODUCT_USAGE[GRADE_LEVEL]),
+                SELECTEDVALUE(FACT_PRODUCT_USAGE[GRADE_LEVEL]),
+                "(All)"
+            )
+
+        VAR SelectedProduct =
+            IF(
+                ISFILTERED(FACT_PRODUCT_USAGE[PRODUCT_CATEGORY]),
+                SELECTEDVALUE(FACT_PRODUCT_USAGE[PRODUCT_CATEGORY]),
+                "(All)"
+            )
+
+        VAR ValidContext =
+            HASONEVALUE(DIM_MONTH[MON_LASTDAY]) &&
+            NOT ISBLANK(SelectedGrade) &&
+            NOT ISBLANK(SelectedProduct) &&
+            NOT ISFILTERED(FACT_PRODUCT_USAGE[DISTRICT_OWNER]) &&
+            NOT ISFILTERED(FACT_PRODUCT_USAGE[SCHOOL_OWNER])
+
+        RETURN
+            IF(
+                ValidContext,
+                CALCULATE(
+                    SWITCH(
+                        GeographyLevel,
+
+                        "School",
+                            IF(
+                                HASONEVALUE(
+                                    FACT_PRODUCT_USAGE[ORGANIZATION_SCHOOL_ID]
+                                ),
+                                SELECTEDVALUE(
+                                    FACT_PRODUCT_USAGE[SCHOOL_CNT_STUDENTS]
+                                )
+                            ),
+
+                        "District",
+                            IF(
+                                HASONEVALUE(
+                                    FACT_PRODUCT_USAGE[ORGANIZATION_DISTRICT_ID]
+                                ),
+                                SELECTEDVALUE(
+                                    FACT_PRODUCT_USAGE[DISTRICT_CNT_STUDENTS]
+                                )
+                            ),
+
+                        "State",
+                            IF(
+                                HASONEVALUE(FACT_PRODUCT_USAGE[STATE_CODE]) &&
+                                HASONEVALUE(FACT_PRODUCT_USAGE[COUNTRY]),
+                                SELECTEDVALUE(
+                                    FACT_PRODUCT_USAGE[STATE_CNT_STUDENTS]
+                                )
+                            ),
+
+                        "Country",
+                            IF(
+                                HASONEVALUE(FACT_PRODUCT_USAGE[COUNTRY]),
+                                SELECTEDVALUE(
+                                    FACT_PRODUCT_USAGE[COUNTRY_CNT_STUDENTS]
+                                )
+                            ),
+
+                        "Company",
+                            SELECTEDVALUE(
+                                FACT_PRODUCT_USAGE[COMPANY_CNT_STUDENTS]
+                            )
+                    ),
+
+                    KEEPFILTERS(
+                        FACT_PRODUCT_USAGE[GRADE_LEVEL] = SelectedGrade
+                    ),
+                    KEEPFILTERS(
+                        FACT_PRODUCT_USAGE[PRODUCT_CATEGORY] = SelectedProduct
+                    )
+                )
+            )
+- name: Launches SYTD
+  description: Cumulative student lesson launch events from July through the latest
+    available reporting month within the selected period. Equivalent to the Snowflake
+    STUDENTS_LAUNCHES metric. Additive across nonoverlapping schools and supports
+    school, district, state, country and company totals. Defaults to (All) for unspecified
+    product and grade. Never sum cumulative monthly snapshots or overlapping product
+    and grade categories. Counts launch events, not unique students.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        VAR SelectedGrade =
+            IF(
+                ISFILTERED(FACT_PRODUCT_USAGE[GRADE_LEVEL]),
+                SELECTEDVALUE(FACT_PRODUCT_USAGE[GRADE_LEVEL]),
+                "(All)"
+            )
+
+        VAR SelectedProduct =
+            IF(
+                ISFILTERED(FACT_PRODUCT_USAGE[PRODUCT_CATEGORY]),
+                SELECTEDVALUE(FACT_PRODUCT_USAGE[PRODUCT_CATEGORY]),
+                "(All)"
+            )
+
+        VAR SnapshotMonth =
+            CALCULATE(
+                MAX(FACT_PRODUCT_USAGE[MON_LASTDAY]),
+                KEEPFILTERS(
+                    FACT_PRODUCT_USAGE[GRADE_LEVEL] = SelectedGrade
+                ),
+                KEEPFILTERS(
+                    FACT_PRODUCT_USAGE[PRODUCT_CATEGORY] = SelectedProduct
+                )
+            )
+
+        RETURN
+            IF(
+                NOT ISBLANK(SelectedGrade) &&
+                NOT ISBLANK(SelectedProduct) &&
+                NOT ISBLANK(SnapshotMonth),
+
+                CALCULATE(
+                    SUM(
+                        FACT_PRODUCT_USAGE[SCHOOL_STUDENTS_LAUNCHES]
+                    ),
+                    KEEPFILTERS(
+                        DIM_MONTH[MON_LASTDAY] = SnapshotMonth
+                    ),
+                    KEEPFILTERS(
+                        FACT_PRODUCT_USAGE[GRADE_LEVEL] = SelectedGrade
+                    ),
+                    KEEPFILTERS(
+                        FACT_PRODUCT_USAGE[PRODUCT_CATEGORY] = SelectedProduct
+                    )
+                )
+            )
+- name: School Launches per Student SYTD
+  description: Engagement ratio calculated as school-year-to-date lesson launches
+    divided by distinct active students at the same school, reporting month, product
+    and grade context. Do not aggregate ratios.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        VAR GeographyLevel =
+            SWITCH(
+                TRUE(),
+                ISFILTERED(FACT_PRODUCT_USAGE[SCHOOL_NAME]) ||
+                ISFILTERED(FACT_PRODUCT_USAGE[ORGANIZATION_SCHOOL_ID]),
+                    "School",
+
+                ISFILTERED(FACT_PRODUCT_USAGE[DISTRICT_NAME]) ||
+                ISFILTERED(FACT_PRODUCT_USAGE[ORGANIZATION_DISTRICT_ID]),
+                    "District",
+
+                ISFILTERED(FACT_PRODUCT_USAGE[STATE_CODE]),
+                    "State",
+
+                ISFILTERED(FACT_PRODUCT_USAGE[COUNTRY]),
+                    "Country",
+
+                "Company"
+            )
+
+        VAR SelectedGrade =
+            IF(
+                ISFILTERED(FACT_PRODUCT_USAGE[GRADE_LEVEL]),
+                SELECTEDVALUE(FACT_PRODUCT_USAGE[GRADE_LEVEL]),
+                "(All)"
+            )
+
+        VAR SelectedProduct =
+            IF(
+                ISFILTERED(FACT_PRODUCT_USAGE[PRODUCT_CATEGORY]),
+                SELECTEDVALUE(FACT_PRODUCT_USAGE[PRODUCT_CATEGORY]),
+                "(All)"
+            )
+
+        VAR ValidContext =
+            HASONEVALUE(DIM_MONTH[MON_LASTDAY]) &&
+            NOT ISBLANK(SelectedGrade) &&
+            NOT ISBLANK(SelectedProduct) &&
+            NOT ISFILTERED(FACT_PRODUCT_USAGE[DISTRICT_OWNER]) &&
+            NOT ISFILTERED(FACT_PRODUCT_USAGE[SCHOOL_OWNER])
+
+        RETURN
+            IF(
+                ValidContext &&
+                GeographyLevel = "School",
+                CALCULATE(
+                    IF(
+                        HASONEVALUE(
+                            FACT_PRODUCT_USAGE[ORGANIZATION_SCHOOL_ID]
+                        ),
+                        DIVIDE(
+            SELECTEDVALUE(
+                FACT_PRODUCT_USAGE[SCHOOL_STUDENTS_LAUNCHES]
+            ),
+            SELECTEDVALUE(
+                FACT_PRODUCT_USAGE[SCHOOL_CNT_STUDENTS]
+            )
+        )
+                    ),
+                    KEEPFILTERS(
+                        FACT_PRODUCT_USAGE[GRADE_LEVEL] = SelectedGrade
+                    ),
+                    KEEPFILTERS(
+                        FACT_PRODUCT_USAGE[PRODUCT_CATEGORY] = SelectedProduct
+                    )
+                )
+            )
+- name: Active Districts SYTD
+  description: Distinct nonblank district identifiers with positive school-year-to-date
+    student usage in the selected reporting month. Uses the precomputed (All) product
+    and grade categories. Non-additive across time.
+  expression:
+    dialects:
+    - dialect: DAX
+      expression: |-
+        IF(
+            HASONEVALUE(DIM_MONTH[MON_LASTDAY]),
+            CALCULATE(
+                DISTINCTCOUNTNOBLANK(
+                    FACT_PRODUCT_USAGE[ORGANIZATION_DISTRICT_ID]
+                ),
+                KEEPFILTERS(
+                    FACT_PRODUCT_USAGE[GRADE_LEVEL] = "(All)"
+                ),
+                KEEPFILTERS(
+                    FACT_PRODUCT_USAGE[PRODUCT_CATEGORY] = "(All)"
+                ),
+                FACT_PRODUCT_USAGE[DISTRICT_CNT_STUDENTS] > 0
+            )
+        )

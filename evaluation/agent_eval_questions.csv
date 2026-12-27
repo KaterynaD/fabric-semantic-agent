@@ -1,0 +1,16 @@
+id,domain,question,reference_sql_id,evaluation_criteria,expected_tool
+Q01,ARR,What was our ARR in September 2026?,Q01,Default to Preliminary ARR; September 2026 month-end snapshot; no sum over months.,ARR
+Q02,ARR,"Compare Preliminary, True, and Backdated ARR in September 2026.",Q02,Three separate values; never sum them; compare at the same snapshot.,ARR
+Q03,ARR,What was ARR at the end of fiscal year 2025/2026?,Q03,June 2026 snapshot; July-June fiscal calendar; default to Preliminary ARR.,ARR
+Q04,ARR,Which 10 US states had the highest ARR in September 2026?,Q04,"Top ten state codes and values, descending, September snapshot.",ARR
+Q05,ARR,Which 10 customers had the highest ARR in September 2026?,Q05,Group by CUSTOMER_NAME and rank September Preliminary ARR.,ARR
+Q06,BOOKING,What were total bookings in fiscal year 2025/2026?,Q06,"Sum booking flows for July 2025-June 2026, all categories.",Bookings
+Q07,BOOKING,Show monthly bookings for fiscal year 2025/2026.,Q07,Twelve months in fiscal order July-June; individual monthly sums.,Bookings
+Q08,BOOKING,Break down bookings by booking category for fiscal year 2025/2026.,Q08,Use stored BUCKET categories; no invented classifications.,Bookings
+Q09,BOOKING,Which 10 US states had the highest bookings in fiscal year 2025/2026?,Q09,"Top ten states, booking flow for full fiscal year.",Bookings
+Q10,BOOKING,Which 10 customers had the highest bookings in September 2026?,Q10,Group by CUSTOMER_NAME and sum bookings for September.,Bookings
+Q11,USAGE,How many distinct students had used our products by September 2026 in the current school year?,Q11,COMPANY_STUDENTS; cumulative school-year-to-date through September; not monthly-only count.,Usage
+Q12,USAGE,How many student launch events occurred as of September 2026 in the current school year?,Q12,"STUDENTS_LAUNCHES cumulative through September; events, not unique students.",Usage
+Q13,USAGE,Which 10 US states had the most distinct students as of September 2026?,Q13,STATE_STUDENTS for each US state; do not sum district figures.,Usage
+Q14,USAGE,Which 10 districts had the most distinct students as of September 2026?,Q14,DISTRICT_STUDENTS grouped by unique district ID and name.,Usage
+Q15,USAGE,How many distinct students had we reached by June 2026 (school year 2025/2026)?,Q15,COMPANY_STUDENTS; June 2026 cumulative snapshot; no sum of monthly snapshots.,Usage
