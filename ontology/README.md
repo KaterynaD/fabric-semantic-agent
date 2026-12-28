@@ -18,7 +18,7 @@ The generated ontology was refined to represent business entities and relationsh
 
 The export and refinement workflow is in [Notebook 04](../notebooks/04_Ontology_Management.ipynb), with further exploratory operations in [Ontology Management](../notebooks/Ontology_Management.ipynb). The [ontology evidence](../docs/evidence/01-semantic-model-derived-ontology.docx) and [built-in ontology agent tests](../docs/evidence/02-ontology-agent-manual-tests.docx) record the design and analytical behavior.
 
-A standalone native export of the refined model-derived ontology is not present in this directory. The Direct Lake Data Agent export contains its associated ontology context and data source configuration.
+
 
 ## 2. Independent, Unbound Business Ontology
 
@@ -50,13 +50,7 @@ The standalone Lakehouse-bound ontology was successfully created, but applying t
 
 This file is an experimental definition, not a deployable working SQL metric implementation. See [Explicit SQL Metrics](../docs/evidence/08-lakehouse-bound-ontology-sql-metrics.docx) for the observed failure.
 
-## Additional Direct Lake Model Snapshot
 
-[SaaS_DirectLake.json](SaaS_DirectLake.json) in this directory is a native **SemanticModel** export, not an ontology definition. It contains definition.pbism, model.bim and .platform parts. It represents a Direct Lake model snapshot with the additional ARR Issue Filtering calculation group and selector (19 tables, 11 relationships, 74 explicit measures).
-
-The separate [semantic_model/SaaS_DirectLake.json](../semantic_model/SaaS_DirectLake.json) contains the 17-table version with 11 relationships and 74 explicit measures. Both use the corrected opportunity-level ARR audit relationship. These are retained snapshots, not two distinct ontology variants.
-
-![Fabric workspace with ontology and Direct Lake items](../assets/screenshots/workspace/03-ontologies-and-directlake.webp)
 
 ## Definition Format
 

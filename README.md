@@ -138,7 +138,7 @@ These observations describe the specific Fabric configurations and product capab
 | [data/](data/) | Three SQL templates for Materialized Lake Views. |
 | [semantic_model/](semantic_model/) | Exported Direct Lake semantic model definition. |
 | [semantic_views/](semantic_views/README.md) | Bookings, ARR and Product Usage YAML definitions and semantic-layer design. |
-| [ontology/](ontology/README.md) | Conceptual ontology, unbound deployment definition, experimental SQL metric payload and an additional Direct Lake model snapshot. |
+| [ontology/](ontology/README.md) | Conceptual ontology, unbound deployment definition, experimental SQL metric payload. |
 | [agents/](agents/README.md) | Native agent exports, recorded instructions and configuration details. |
 | [evaluation/](evaluation/README.md) | Benchmark questions, SQL reference definitions, manual competency questions and evaluation methodology. |
 | [docs/](docs/README.md) | Experiment findings, supporting Word documents and original research archive. |
