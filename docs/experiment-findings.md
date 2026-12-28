@@ -44,6 +44,24 @@ Deployment of those metric definitions was blocked by a required targetScopes pr
 
 Evidence: [explicit SQL metrics](evidence/08-lakehouse-bound-ontology-sql-metrics.docx).
 
+## Experiment 5 - Native Fabric Data Agent through ChatGPT via MCP
+
+The follow-up proposed in the Semantic Views Agent experiment was successfully completed. The published SaaS Analytics - Semantic Views Data Agent was connected directly to ChatGPT through its native MCP endpoint using Microsoft Entra ID OAuth and delegated Data Agent permissions. No custom MCP server, proxy, or additional application code was required.
+
+The original 17 business questions were repeated through ChatGPT in two documented sessions. The second session established an explicit analytical collaboration framework: Fabric remained authoritative for business data, metric definitions, business rules and domain-specific conclusions, while ChatGPT was encouraged to explore, calculate derived comparisons, present findings and ask additional questions through MCP. Only data retrieved through MCP and the current conversation could be used.
+
+### Findings
+
+- **The analytical experience depends on more than the underlying semantic layer.** The native Fabric interface previously demonstrated correct metric retrieval alongside inconsistent chart generation and a relatively transactional response style. Using the same published Data Agent through ChatGPT demonstrated a richer, more exploratory business analytics experience without rebuilding the semantic models or the Fabric agent.
+- **An external reasoning layer can add analytical value.** In the bookings example, ChatGPT presented monthly results returned by Fabric, calculated quarterly contributions and additional seasonality measures, and connected those findings to forecasting and sales planning. It identified the additional calculations and distinguished them from the Fabric agent's findings.
+- **Cross-domain results can become a coherent business narrative.** The September 2026 executive overview combined bookings, month-end ARR and student reach in one KPI presentation, connecting the returned metrics with comparisons and interpretation. The account-knowledge example used an illustrative hierarchy diagram to explain how organizations can have product usage without being direct paying Customers.
+- **Presentation is an independent architectural responsibility.** KPI cards, tables, charts, executive summaries and illustrative diagrams can be created by the external interface using the governed results. This allows the presentation layer to be improved independently of the data and semantic models, rather than relying exclusively on the native Fabric visualization behavior.
+- **A second reasoning layer needs a clear analytical contract.** Because the MCP tool is itself a Data Agent rather than a direct semantic query interface, both Fabric and ChatGPT participate in reasoning. The external assistant must preserve returned business meanings and numerical results, label derived insights, and request clarification through the agent rather than silently substituting its own assumptions or prior knowledge. The second session demonstrates how explicit collaboration instructions support this separation while allowing analytical freedom.
+
+The experiment establishes successful interoperability and demonstrates qualitative improvements in analytical presentation, synthesis and business interpretation. It does not establish that MCP improves the native Fabric agent's query generation, metric selection or underlying numerical accuracy. The original SDK benchmark results remain unchanged.
+
+Evidence: [MCP connection and examples](../mcp/README.md), [original Entra ID setup](archive/MCP%20server%20Entra%20ID%20setup.docx), [native Fabric manual tests](evidence/06-semantic-views-agent-manual-tests.docx), [first ChatGPT session](archive/Microsoft%20Fabric%20Semantic%20Views%20Agent%20via%20ChatGPT.docx), [second ChatGPT session and collaboration framework](archive/Microsoft%20Fabric%20Semantic%20Views%20Agent%20via%20ChatGPT%20v2.docx).
+
 ## Cross-experiment conclusions
 
 - A semantic layer can supply governed calculations, but an agent can still select an inappropriate metric, scenario or aggregation level.
@@ -51,6 +69,8 @@ Evidence: [explicit SQL metrics](evidence/08-lakehouse-bound-ontology-sql-metric
 - Business knowledge duplicated across agent instructions creates a maintenance and semantic-drift risk.
 - Evaluation should verify actual numerical results, chart data and business reasoning, not just an automated aggregate score.
 - Versioned definitions and recoverable exports are important when coordinating changes across Fabric layers.
-- Connecting the published Fabric Data Agent to an external MCP client was identified as a potential follow-up; compatibility and analytical improvements were not established in these experiments.
+- Fabric's native MCP endpoint and Microsoft Entra ID OAuth enable a working external ChatGPT analytics interface without a custom MCP server.
+- Governed metrics, business knowledge, analytical reasoning and presentation are complementary but distinct architectural responsibilities. The MCP experiment demonstrates that the external reasoning and presentation layer can enrich the business analytics experience while retaining the existing Fabric analytical backend.
+- Multi-agent collaboration introduces another boundary for semantic integrity. The external assistant should preserve the agent's authoritative results, distinguish derived analysis and interpretation, and use follow-up tool calls to resolve ambiguity instead of silently overriding the source.
 
 The Power BI Desktop implementation and deployment/CI-CD workflows belong to their own repositories. This research record does not include the underlying business data or claim to be a complete independently deployable solution.
