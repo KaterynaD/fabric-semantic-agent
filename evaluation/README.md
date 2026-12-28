@@ -53,6 +53,24 @@ Interactive testing covers behavior that a single numerical score cannot fully c
 
 The [evidence index](../docs/README.md) includes recorded answers and diagnostics for the built-in Ontology Agent, Direct Lake Data Agent, Semantic Views Data Agent and minimal ontology experiment.
 
+## Manual MCP Analytical Experience Tests
+
+After completing the original Fabric experiments, the published Semantic Views Data Agent was connected to ChatGPT via the native MCP endpoint. Two documented ChatGPT sessions repeat a 17-question business test sequence covering Bookings, ARR, student engagement, cross-domain executive analytics, analytical reasoning, fiscal-year-end scenarios and account knowledge.
+
+The second session begins with an explicit analytical collaboration framework:
+
+- Use the Fabric Data Agent as the source of business data, preserve its numerical results and business definitions, and use only information from the current conversation.
+- Request fresh data through the agent or clarify ambiguity when needed.
+- Provide helpful charts, analytical comparisons and executive interpretation while identifying additional calculations and distinguishing them from results returned by Fabric.
+- Avoid technical diagnostics unless explicitly requested.
+
+The evidence illustrates the external interface's ability to present KPI summaries, additional charts and clearly identified derived analysis on top of the governed Fabric results. Comparisons with the native Fabric interface are qualitative; these sessions are not a new automated benchmark or a controlled accuracy comparison across identical runtime conditions. The recorded SDK results above remain unchanged.
+
+- [Native Fabric Semantic Views Data Agent manual tests](../docs/evidence/06-semantic-views-agent-manual-tests.docx)
+- [First ChatGPT MCP test session](../docs/archive/Microsoft%20Fabric%20Semantic%20Views%20Agent%20via%20ChatGPT.docx)
+- [Second ChatGPT MCP test session](../docs/archive/Microsoft%20Fabric%20Semantic%20Views%20Agent%20via%20ChatGPT%20v2.docx)
+- [Integration setup and selected example outputs](../mcp/README.md)
+
 ## What the Tests Demonstrate
 
 - Correct data and calculations are prerequisites, but they do not guarantee correct analytical query generation.

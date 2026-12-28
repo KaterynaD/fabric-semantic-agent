@@ -49,4 +49,11 @@ These observations motivate reusable business knowledge, governed metric definit
 
 Exports retain native configuration and environment-bound references for inspection and version control. They are not portable, one-click deployment packages. Any redeployment requires source remapping, runtime and stage review, permissions and validation.
 
-Connecting the published Fabric Data Agent to an external MCP client was identified as a future experiment. This repository does not claim completed external MCP integration.
+## External MCP Integration
+
+The published SaaS Analytics - Semantic Views Data Agent was successfully connected to ChatGPT through its native Fabric MCP endpoint using Microsoft Entra ID OAuth. This is an additional interface to the existing agent, not a fourth Fabric Data Agent configuration. The agent's governed semantic models, account knowledge and published instructions remain the analytical foundation.
+
+The external experiment evaluates how ChatGPT presents, combines and interprets results returned by the agent. Its separate conversational instructions are documented in the second manual MCP test; they are not changes to the exported Fabric agent configuration.
+
+- [MCP connection setup and experimental examples](../mcp/README.md)
+- [MCP experiment documents](../docs/README.md#mcp-integration-and-experiment)

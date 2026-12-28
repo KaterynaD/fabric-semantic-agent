@@ -2,7 +2,7 @@
 
 A comparative implementation of governed AI-powered business analytics in Microsoft Fabric.
 
-[Overview](#project-overview) | [Architecture](#architecture) | [Experiments](#experiments) | [Business Semantics](#business-semantics) | [Evaluation](#validation-and-evaluation) | [Findings](#key-findings) | [Repository Guide](#repository-guide)
+[Overview](#project-overview) | [Architecture](#architecture) | [Experiments](#experiments) | [Business Semantics](#business-semantics) | [Evaluation](#validation-and-evaluation) | [MCP Integration](#chatgpt-integration-via-mcp) | [Findings](#key-findings) | [Repository Guide](#repository-guide)
 
 ## Project Overview
 
@@ -15,6 +15,8 @@ Rather than simply building a natural-language interface to data, the project in
 - AI reasoning, query generation, tool selection and analytical presentation.
 
 The same business domains and a common evaluation benchmark are used to compare several Fabric architectures, from a migrated Power BI semantic model to independently authored Semantic Views and business ontologies. The project records both working implementations and unsuccessful attempts, including product limitations discovered during development.
+
+The project also extends the published Semantic Views Data Agent to ChatGPT through its native Model Context Protocol (MCP) endpoint, comparing the native Fabric experience with an external analytical interface.
 
 The demonstration data is illustrative, with masked account names. It does not represent actual business performance. Raw source datasets are not distributed.
 
@@ -44,6 +46,8 @@ flowchart TD
     MLV --> AK["Account knowledge"]
     PUB --> SVA["Semantic Views Data Agent"]
     AK --> SVA
+    SVA <--> MCP["Native Fabric MCP endpoint"]
+    MCP <-->|Entra ID OAuth| CHATGPT["ChatGPT"]
     PUB --> MINA["Minimal Ontology Data Agent"]
     AK --> MINA
     MINO["Independent, unbound business ontology"] --> MINA
@@ -53,7 +57,7 @@ flowchart TD
 
 The Direct Lake migration preserved 74 explicit DAX measures, 11 business relationships, 10 business calculated columns and 140 curated business synonyms. The Semantic Views path focuses on nine governed metrics across three domain definitions.
 
-The paths are alternatives evaluated during the research, not a single production deployment topology.
+The paths are alternatives evaluated during the research, not a single production deployment topology. ChatGPT uses the published Semantic Views Data Agent through its native MCP endpoint; it does not introduce a separate semantic model or a new Fabric agent.
 
 ## Experiments
 
@@ -67,8 +71,9 @@ The paths are alternatives evaluated during the research, not a single productio
 | 6. Semantic Views Data Agent | Three published semantic models plus Lakehouse account knowledge, without an ontology | Tested analytical accuracy, cross-domain reasoning, visualizations and semantic drift. |
 | 7. Independent business ontology | Unbound conceptual ontology plus the same Semantic View models and account knowledge | Successfully deployed and connected; explicit business instructions remained necessary for reliable rule application in the tested runtime. |
 | 8. Explicit SQL metrics | Standalone Lakehouse-bound ontology with SQL metric definitions | Data-bound ontology deployed, but deployment of nine explicit SQL metrics was blocked by the required targetScopes property. |
+| 9. Data Agent via MCP | Published Semantic Views Data Agent connected to ChatGPT using native MCP and Microsoft Entra ID OAuth | Successful external integration and two documented manual test sessions exploring analytical collaboration, visualizations, and the distinction between governed results and additional interpretation. |
 
-See the [experiment findings](docs/experiment-findings.md) and [documentary evidence index](docs/README.md) for the research record, including screenshots, example conversations, technical diagnostics and limitations.
+See the [experiment findings](docs/experiment-findings.md), [documentary evidence index](docs/README.md) and [MCP integration experiment](mcp/README.md#experiment-native-fabric-agent-vs-chatgpt-via-mcp) for the research record, including screenshots, example conversations, technical diagnostics and limitations.
 
 ## Business Semantics
 
@@ -118,6 +123,21 @@ Scores describe the saved evaluation runs and their reference datasets. They are
 
 See [Evaluation methodology and artifacts](evaluation/README.md).
 
+## ChatGPT Integration via MCP
+
+The published SaaS Analytics - Semantic Views Data Agent was successfully connected to ChatGPT as a custom MCP plugin using its native Fabric endpoint and delegated Microsoft Entra ID OAuth authentication. No custom MCP server, proxy or additional application code was required.
+
+The experiment separates two responsibilities:
+
+- Fabric Data Agent: retrieval of business data and execution of governed semantic metrics using the existing published models and account knowledge.
+- ChatGPT: conversational orchestration, cross-question synthesis, executive presentation, visualizations and clearly identified additional analytical insights.
+
+Two ChatGPT sessions used the broader 17-question manual competency suite covering Bookings, ARR, student engagement, executive analytics, business reasoning and account knowledge. The second session explicitly instructed ChatGPT to preserve the Fabric agent's numerical results and business definitions, use only the current conversation and agent-provided data, identify derived calculations separately, and avoid technical diagnostics unless requested.
+
+The documented examples show a richer presentation experience, including executive KPI summaries, charts, cross-period comparisons and business interpretation. This is a qualitative comparison of the analytical experience, not an additional SDK accuracy benchmark or proof that MCP changes the underlying Fabric agent's query accuracy.
+
+See the [complete connection guide and example outputs](mcp/README.md) and the [MCP experiment evidence](docs/README.md#mcp-integration-and-experiment).
+
 ## Key Findings
 
 1. **Accurate data is necessary but not sufficient.** Even with validated semantic metrics, an AI agent can select an incorrect ARR scenario, use the wrong aggregation level or redefine a Customer during a conversation.
@@ -127,6 +147,8 @@ See [Evaluation methodology and artifacts](evaluation/README.md).
 5. **Versioned definitions support recovery.** A schema refresh disrupted semantic model relationships during the ARR audit correction. Restoring a saved definition and coordinating changes across the Lakehouse, semantic model, ontology and agent were essential to recover the implementation.
 6. **Evaluation itself requires validation.** Automated LLM-based judgements can misclassify correct answers. Numerical results, query scope, chart data and business explanations should be checked independently.
 7. **The failed SQL metric deployment is a useful boundary.** The experiment did not establish whether SQL-defined ontology metrics offer equivalent dynamic filter and aggregation behavior to DAX. It established a deployment limitation in the tested implementation.
+
+8. **An external analytical interface can add value without replacing the semantic layer.** The MCP integration demonstrates how ChatGPT can present governed Fabric results in a richer analytical conversation. Preserving source results and identifying derived calculations and interpretation are important when adding this second reasoning layer.
 
 These observations describe the specific Fabric configurations and product capabilities tested in December 2026, including features in preview. They should not be generalized to every Fabric runtime, release or tenant.
 
@@ -141,7 +163,8 @@ These observations describe the specific Fabric configurations and product capab
 | [ontology/](ontology/README.md) | Conceptual ontology, unbound deployment definition, experimental SQL metric payload. |
 | [agents/](agents/README.md) | Native agent exports, recorded instructions and configuration details. |
 | [evaluation/](evaluation/README.md) | Benchmark questions, SQL reference definitions, manual competency questions and evaluation methodology. |
-| [docs/](docs/README.md) | Experiment findings, supporting Word documents and original research archive. |
+| [mcp/](mcp/README.md) | Native Fabric Data Agent MCP integration with ChatGPT, Entra ID OAuth setup and examples from the analytical experiment. |
+| [docs/](docs/README.md) | Experiment findings, supporting Word documents and original research archive, including MCP setup and both ChatGPT test sessions. |
 | [assets/screenshots/workspace/](assets/screenshots/workspace/) | Workspace, Lakehouse, semantic model and ontology inventory screenshots. |
 
 ![Fabric workspace showing development notebooks and Data Agents](assets/screenshots/workspace/01-workspace-notebooks-and-agents.webp)
@@ -153,6 +176,8 @@ This repository is an architectural reference and evidence of a working experime
 To reproduce the experiments, an appropriately configured Fabric workspace, Lakehouse, source data and access to the relevant Fabric features are required. The migration also assumes an existing published Power BI Import semantic model and report. The notebooks use Fabric-native execution, Semantic Link, Semantic Link Labs, REST APIs, OneLake APIs and the Fabric Data Agent Evaluation SDK. Some operations require manual setup, including OneLake shortcuts, connections and agent configuration.
 
 The exported artifacts contain environment-specific item and workspace references. Review and replace those references, provide required Notebook Resources, validate package/API compatibility, and review write or deployment flags before running the notebooks. Do not replay historical notebook cells against an existing production workspace without review. The original execution results are retained for documentation and may include intermediate diagnostics.
+
+To reproduce the MCP integration, use the published Semantic Views Data Agent, a dedicated Entra ID OAuth application with the delegated Data Agent permission, and a ChatGPT account that supports custom MCP connections. Follow the [connection guide](mcp/README.md); environment-specific URLs, credentials and consent must be configured for your own deployment.
 
 Source data, environment provisioning and the original Power BI project are outside this repository. Blue/Green deployment and production CI/CD automation are separate work.
 
