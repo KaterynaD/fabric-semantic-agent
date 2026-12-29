@@ -51,9 +51,11 @@ https://api.fabric.microsoft.com/v1/mcp/workspaces/<workspace-id>/dataagents/<da
 
 Use the actual URL shown in the Fabric UI rather than constructing it manually.
 
-<!-- Add the Fabric settings screenshot at images/00-fabric-data-agent-mcp-settings.png, then uncomment the following line:
+
+
+
 ![Fabric Data Agent Model Context Protocol settings](images/00-fabric-data-agent-mcp-settings.png)
--->
+
 
 A useful tool description helps ChatGPT determine when to invoke the agent. For this project, the description is:
 
